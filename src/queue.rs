@@ -38,7 +38,8 @@ impl JobQueue{
         id
     }
     
-    pub fn take(&mut self, taken_at: Instant)->Option<Job>{
+    pub fn take(&mut self)->Option<Job>{
+        let taken_at = Instant::now();
         self.check_timeout(taken_at);
 
         let mut job = self.pending.pop_front()?;
@@ -47,7 +48,17 @@ impl JobQueue{
         Some(job)
     }
     
-    fn check_timeout(&mut self, now: Instant) {
+    // for test
+    pub fn take_at(&mut self, taken_at: Instant)->Option<Job>{
+        self.check_timeout(taken_at);
+
+        let mut job = self.pending.pop_front()?;
+        job.attempts+=1;
+        self.in_progress.insert(job.id, (job.clone(), taken_at));   
+        Some(job)
+    }
+    
+    fn check_timeout(&mut self, now:Instant) {
         let limit = Duration::from_secs(3);
         let mut timeouts:Vec<u64> = Vec::new();
 
