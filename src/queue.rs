@@ -82,7 +82,7 @@ impl JobQueue{
     pub fn confirm(&mut self, id:u64) -> Result<(), String>{
         match self.in_progress.remove(&id) {
             Some(_) => Ok(()),
-            None => Err(format!("{id}-id bilan job topilmadi!")),
+            None => Err(format!("{id}-id Job not found!")),
         }
     }
 }
