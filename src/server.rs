@@ -5,9 +5,13 @@ use std::net::TcpListener;
 
 pub fn run() {  
     let listener = TcpListener::bind("127.0.0.1:7878").unwrap();
-    let mut queue = JobQueue::new();
     println!("listening: 7878");
+    serve(listener);
 
+}
+
+pub fn serve(listener: TcpListener) {
+    let mut queue = JobQueue::new();
     for stream in listener.incoming() {
         let mut stream = stream.unwrap();
 
