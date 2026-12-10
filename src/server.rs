@@ -2,16 +2,19 @@ use crate::protocol::{command_parser, Command};
 use crate::queue::JobQueue;
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;
+use crate::storage::Storage;
 
 pub fn run() {  
     let listener = TcpListener::bind("127.0.0.1:7878").unwrap();
     println!("listening: 7878");
-    serve(listener);
+    serve(listener, "queue.log");
 
 }
 
-pub fn serve(listener: TcpListener) {
+pub fn serve(listener: TcpListener, log_path: &str) {
     let mut queue = JobQueue::new();
+    let mut storage = Storage::open(log_path);
+
     for stream in listener.incoming() {
         let mut stream = stream.unwrap();
 
@@ -21,17 +24,24 @@ pub fn serve(listener: TcpListener) {
 
         let response: String = match command_parser(&line){
             Ok(Command::Add(payload))=>{
-                let id = queue.add(payload);
+                let id = queue.add(payload.clone());
+                storage.append(&format!("ADD {id} {payload}"));
                 format!("{id}\n")
             },
             Ok(Command::Take)=>{
                 match queue.take() {
-                    Some(job)=>format!("{} {}\n",job.id, job.payload),
+                    Some(job)=>{
+                        storage.append(&format!("TAKE {}", job.id));
+                        format!("{} {}\n",job.id, job.payload)
+                    }
                     None=>"EMPTY\n".to_string(),
                 }
             },
             Ok(Command::Confirm(id))=>match queue.confirm(id) {
-                Ok(_)=>"OK\n".to_string(),
+                Ok(_)=>{
+                    storage.append(&format!("CONFIRM {id}"));
+                    "OK\n".to_string()
+                }
                 Err(e)=>format!("ERR {e}\n")
             },
             Err(message)=>format!("ERR {message}\n"),
