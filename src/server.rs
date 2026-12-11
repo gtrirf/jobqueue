@@ -2,7 +2,7 @@ use crate::protocol::{command_parser, Command};
 use crate::queue::JobQueue;
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;
-use crate::storage::Storage;
+use crate::storage::{line_reader, replay, Storage};
 
 pub fn run() {  
     let listener = TcpListener::bind("127.0.0.1:7878").unwrap();
@@ -12,7 +12,9 @@ pub fn run() {
 }
 
 pub fn serve(listener: TcpListener, log_path: &str) {
-    let mut queue = JobQueue::new();
+    let lines = line_reader(log_path);
+    let (jobs, next_id) = replay(&lines);
+    let mut queue = JobQueue::from_jobs(jobs, next_id);
     let mut storage = Storage::open(log_path);
 
     for stream in listener.incoming() {

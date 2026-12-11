@@ -37,7 +37,7 @@ impl JobQueue{
         );
         id
     }
-    
+
     pub fn take(&mut self)->Option<Job>{
         let taken_at = Instant::now();
         self.check_timeout(taken_at);
@@ -84,5 +84,9 @@ impl JobQueue{
             Some(_) => Ok(()),
             None => Err(format!("{id}-id Job not found!")),
         }
+    }
+
+    pub fn from_jobs(jobs: Vec<Job>, next_id:u64) -> Self {
+        Self {pending: VecDeque::from(jobs), in_progress:HashMap::new(), next_id}
     }
 }
