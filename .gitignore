@@ -2,3 +2,6 @@
 *.log
 .idea/
 .vscode/
+queue.log
+queue.tmp
+archive/
