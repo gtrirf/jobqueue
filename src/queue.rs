@@ -1,7 +1,7 @@
 use std::collections::VecDeque;
 use std::collections::HashMap;
-use std::time::{Duration, Instant};
-
+use std::time::Instant;
+use crate::config::{JOB_TIMEOUT, MAX_ATTEMPTS};
 
 #[derive(Debug, PartialEq, Clone)]
 pub struct Job {
@@ -59,18 +59,17 @@ impl JobQueue{
     }
     
     fn check_timeout(&mut self, now:Instant) {
-        let limit = Duration::from_secs(3);
         let mut timeouts:Vec<u64> = Vec::new();
 
         for (id, (_, taken_at)) in &self.in_progress {
-            if now.duration_since(*taken_at) > limit {
+            if now.duration_since(*taken_at) > JOB_TIMEOUT {
                 timeouts.push(*id);
             }
         }
 
         for id in &timeouts{
             if let Some((job, _)) = self.in_progress.remove(id){
-                if job.attempts < 3{
+                if job.attempts < MAX_ATTEMPTS{
                     self.pending.push_back(job);
                 } else {
                     eprintln!("Dead job: id={}, payload={}, attempts={}", job.id, job.payload, job.attempts)
