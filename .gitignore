@@ -1,7 +1,14 @@
+# build
 /target
-*.log
+
+# editor
 .idea/
 .vscode/
-queue.log
-queue.tmp
+
+# runtime data
+*.log
+*.journal
+*.tmp
+restore/
+logs/
 archive/
