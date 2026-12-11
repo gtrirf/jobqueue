@@ -99,3 +99,7 @@ cargo test         # unit and integration tests; TCP tests use a free port and t
 - One client is served at a time, and `unwrap()` is still used for I/O errors,
   so a broken connection can stop the server.
 - Reply texts other than the ones listed above (`EMPTY`, `OK`, `ERR ...`) may change.
+
+## License
+
+MIT, see the [LICENSE](LICENSE) file.
