@@ -22,13 +22,13 @@ Try it with two terminals:
 
 ```bash
 # terminal 1
-cargo run                      # listening: 7878
+cargo run                      # listening: 8837
 
 # terminal 2
-echo "ADD send email" | nc 127.0.0.1 7878     # 1
-echo "TAKE"           | nc 127.0.0.1 7878     # 1 send email
-echo "CONFIRM 1"      | nc 127.0.0.1 7878     # OK
-echo "TAKE"           | nc 127.0.0.1 7878     # EMPTY
+echo "ADD send email" | nc 127.0.0.1 8837     # 1
+echo "TAKE"           | nc 127.0.0.1 8837     # 1 send email
+echo "CONFIRM 1"      | nc 127.0.0.1 8837     # OK
+echo "TAKE"           | nc 127.0.0.1 8837     # EMPTY
 ```
 
 ## How jobs move
@@ -52,7 +52,7 @@ so workers should be safe to run twice for the same job.
 
 ## Persistence
 
-Every change that really happened is appended as one line to `queue.log`:
+Every change that really happened is appended as one line to `restore.journal`:
 
 ```
 ADD 1 send email
@@ -61,7 +61,7 @@ CONFIRM 1
 ```
 
 - Failed commands and empty `TAKE`s change nothing, so they are not written.
-- On startup the server reads `queue.log` from the top and replays it:
+- On startup the server reads `restore.journal` from the top and replays it:
   `ADD` creates a job, `TAKE` counts an attempt, `CONFIRM` removes the job.
   Broken lines are skipped.
 - Jobs that were taken but not confirmed before the restart go back to the waiting queue
@@ -78,6 +78,8 @@ CONFIRM 1
 | `src/queue.rs` | the queue itself: `add`, `take`, `confirm`, timeouts, retries |
 | `src/storage.rs` | appending to the log, reading it back, `replay` |
 | `tests/` | protocol, queue, storage, replay and TCP integration tests |
+| `src/config.rs` | fixed values: host, port, journal path, timeout, max attempts |
+| `src/lib.rs` | declares the modules so tests can use them |
 
 `JobQueue` knows nothing about files or sockets, which keeps it easy to test.
 Time is passed in through `take_at(now)`, so timeout tests do not need to sleep.
@@ -85,17 +87,17 @@ Time is passed in through `take_at(now)`, so timeout tests do not need to sleep.
 ## Run and test
 
 ```bash
-cargo run          # listens on 127.0.0.1:7878, log file: ./queue.log
+cargo run          # listens on 127.0.0.1:8837, log file: ./restore.journal
 cargo test         # unit and integration tests; TCP tests use a free port and their own log file
 ```
 
 ## Known limitations
 
-- The 3 second timeout and the limit of 3 tries are fixed in the code.
+- The 3 second timeout and the limit of 3 tries are constants in `src/config.rs`, not read from a file or command line.
 - A job that is set aside is not written to the log yet, so after a restart it comes back
   and is tried again.
 - A late `CONFIRM` from a slow worker can remove the claim of another worker that took the same job.
-- `queue.log` only grows. There is no compaction or archiving yet.
+- `restore.journal` only grows. There is no compaction or archiving yet.
 - One client is served at a time, and `unwrap()` is still used for I/O errors,
   so a broken connection can stop the server.
 - Reply texts other than the ones listed above (`EMPTY`, `OK`, `ERR ...`) may change.
