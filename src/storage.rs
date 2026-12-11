@@ -68,7 +68,7 @@ pub fn replay(lines: &[String])-> (Vec<Job>, u64)   {
                     }
                 }
             }
-            "CONFIRM"=>{
+            "CONFIRM" | "DEAD"=>{
                 if let Ok(id) = rest.parse::<u64>(){
                     map.remove(&id);
                 }

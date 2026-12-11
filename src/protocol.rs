@@ -3,6 +3,7 @@ pub enum Command {
     Add(String),
     Take, 
     Confirm(u64),
+    Fail(u64),
 }
 
 pub fn command_parser(line: &str)-> Result<Command, String>{
@@ -25,7 +26,11 @@ pub fn command_parser(line: &str)-> Result<Command, String>{
             Ok(id)=>Ok(Command::Confirm(id)),
             Err(_)=>Err("Id was never given or missing!".to_string()),
         },
+        "FAIL"=>match payload.trim().parse::<u64>() {
+            Ok(id)=>Ok(Command::Fail(id)),
+            Err(_)=>Err("Id was never given or missing!".to_string()),
+        }
         "TAKE"=>Ok(Command::Take),
-        _ => Err(format!("{cmd} command not found. Please use only ADD <text>, TAKE, CONFIRM <id>"))
+        _ => Err(format!("{} command not found. Please use only ADD <text>, TAKE, CONFIRM <id>, FAIL <id>", cmd.to_uppercase()))
     }
 }

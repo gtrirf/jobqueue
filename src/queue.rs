@@ -1,7 +1,7 @@
 use std::collections::VecDeque;
 use std::collections::HashMap;
-use std::time::{Duration, Instant};
-
+use std::time::Instant;
+use crate::config::{JOB_TIMEOUT, MAX_ATTEMPTS};
 
 #[derive(Debug, PartialEq, Clone)]
 pub struct Job {
@@ -13,6 +13,7 @@ pub struct Job {
 pub struct JobQueue {
     pending:VecDeque<Job>,
     in_progress: HashMap<u64, (Job, Instant)>,
+    dead: Vec<Job>,
     next_id:u64,
 }
 
@@ -21,6 +22,7 @@ impl JobQueue{
         Self{
             pending: VecDeque::new(),
             in_progress: HashMap::new(),
+            dead: Vec::new(),
             next_id:1,
         }
     }
@@ -59,21 +61,20 @@ impl JobQueue{
     }
     
     fn check_timeout(&mut self, now:Instant) {
-        let limit = Duration::from_secs(3);
         let mut timeouts:Vec<u64> = Vec::new();
 
         for (id, (_, taken_at)) in &self.in_progress {
-            if now.duration_since(*taken_at) > limit {
+            if now.duration_since(*taken_at) > JOB_TIMEOUT {
                 timeouts.push(*id);
             }
         }
 
         for id in &timeouts{
             if let Some((job, _)) = self.in_progress.remove(id){
-                if job.attempts < 3{
+                if job.attempts < MAX_ATTEMPTS{
                     self.pending.push_back(job);
                 } else {
-                    eprintln!("Dead job: id={}, payload={}, attempts={}", job.id, job.payload, job.attempts)
+                    self.dead.push(job);
                 }
             }
         }
@@ -82,11 +83,41 @@ impl JobQueue{
     pub fn confirm(&mut self, id:u64) -> Result<(), String>{
         match self.in_progress.remove(&id) {
             Some(_) => Ok(()),
-            None => Err(format!("{id}-id Job not found!")),
+            None => Err(format!("id = {id} Job not found for CONFIRM command")),
+        }
+    }
+    
+    pub fn fail(&mut self, id:u64) -> Result<(), String>{
+        match self.in_progress.remove(&id) {
+            Some((job, _)) => {
+                if job.attempts < MAX_ATTEMPTS {
+                    self.pending.push_back(job);
+                } else {
+                    self.dead.push(job);
+                }
+                Ok(())
+            }
+            None => Err(format!("id = {id} Job not found for FAIL command!")),
         }
     }
 
     pub fn from_jobs(jobs: Vec<Job>, next_id:u64) -> Self {
-        Self {pending: VecDeque::from(jobs), in_progress:HashMap::new(), next_id}
+        let mut pending = VecDeque::new();
+        let mut in_progress = HashMap::new();
+        let now = Instant::now();
+
+        for job in jobs{
+            if job.attempts > 0 {
+                in_progress.insert(job.id, (job, now));
+            } else {
+                pending.push_back(job);
+            }
+        }
+        Self { pending, in_progress, dead: Vec::new(), next_id }
+    }
+    
+    
+    pub fn drain_dead(&mut self)->Vec<Job>{
+        std::mem::take(&mut self.dead)
     }
 }

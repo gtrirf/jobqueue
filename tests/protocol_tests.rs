@@ -56,3 +56,31 @@ fn trailing_newline_and_crlf_are_removed() {
     assert_eq!(command_parser("ADD hello\n"), Ok(Command::Add("hello".to_string())));
     assert_eq!(command_parser("ADD hello\r\n"), Ok(Command::Add("hello".to_string())));
 }
+
+
+// ---------- FAIL <id> ----------
+
+#[test]
+fn parses_fail_with_id() {
+    assert_eq!(command_parser("FAIL 7"), Ok(Command::Fail(7)));
+}
+
+#[test]
+fn fail_is_case_insensitive() {
+    assert_eq!(command_parser("fail 7"), Ok(Command::Fail(7)));
+}
+
+#[test]
+fn fail_with_non_number_is_error() {
+    assert!(command_parser("FAIL abc").is_err());
+}
+
+#[test]
+fn fail_without_id_is_error() {
+    assert!(command_parser("FAIL").is_err());
+}
+
+#[test]
+fn fail_with_trailing_newline_is_accepted() {
+    assert_eq!(command_parser("FAIL 7\r\n"), Ok(Command::Fail(7)));
+}
