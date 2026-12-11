@@ -1,4 +1,4 @@
-use job_queue::storage::{read_lines, Storage};
+use job_queue::storage::{line_reader, Storage};
 use std::fs;
 
 // Har test o'z vaqtinchalik faylini oladi (testlar parallel ishlaydi, fayllar to'qnashmasligi kerak).
@@ -13,7 +13,7 @@ fn temp_path(name: &str) -> String {
 #[test]
 fn reading_missing_file_gives_empty_list() {
     let path = temp_path("missing");
-    assert_eq!(read_lines(&path), Vec::<String>::new());
+    assert_eq!(line_reader(&path), Vec::<String>::new());
 }
 
 // open fayl yo'q bo'lsa yaratadi (yozmasdan ham fayl paydo bo'ladi)
@@ -33,7 +33,7 @@ fn appended_lines_are_read_back_in_order() {
     storage.append("ADD 1 hello");
     storage.append("TAKE 1");
     storage.append("CONFIRM 1");
-    assert_eq!(read_lines(&path), vec!["ADD 1 hello", "TAKE 1", "CONFIRM 1"]);
+    assert_eq!(line_reader(&path), vec!["ADD 1 hello", "TAKE 1", "CONFIRM 1"]);
     fs::remove_file(&path).unwrap();
 }
 
@@ -43,7 +43,7 @@ fn spaces_and_commas_are_preserved() {
     let path = temp_path("spaces");
     let mut storage = Storage::open(&path);
     storage.append("ADD 2 hello, big world");
-    assert_eq!(read_lines(&path), vec!["ADD 2 hello, big world"]);
+    assert_eq!(line_reader(&path), vec!["ADD 2 hello, big world"]);
     fs::remove_file(&path).unwrap();
 }
 
@@ -57,7 +57,7 @@ fn reopening_appends_instead_of_overwriting() {
     } // first shu yerda yopiladi (drop), server o'chgandek
     let mut second = Storage::open(&path);
     second.append("ADD 2 b");
-    assert_eq!(read_lines(&path), vec!["ADD 1 a", "ADD 2 b"]);
+    assert_eq!(line_reader(&path), vec!["ADD 1 a", "ADD 2 b"]);
     fs::remove_file(&path).unwrap();
 }
 
@@ -68,6 +68,6 @@ fn written_line_is_visible_immediately() {
     let mut storage = Storage::open(&path);
     storage.append("ADD 1 x");
     // storage hali ochiq, lekin qator allaqachon o'qiladi
-    assert_eq!(read_lines(&path), vec!["ADD 1 x"]);
+    assert_eq!(line_reader(&path), vec!["ADD 1 x"]);
     fs::remove_file(&path).unwrap();
 }

@@ -1,5 +1,5 @@
 use job_queue::server::serve;
-use job_queue::storage::read_lines;
+use job_queue::storage::line_reader;
 use std::fs;
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
@@ -117,7 +117,7 @@ fn successful_commands_are_written_to_log() {
     send(&addr, "ADD hello world\n");
     send(&addr, "TAKE\n");
     send(&addr, "CONFIRM 1\n");
-    assert_eq!(read_lines(&log), vec!["ADD 1 hello world", "TAKE 1", "CONFIRM 1"]);
+    assert_eq!(line_reader(&log), vec!["ADD 1 hello world", "TAKE 1", "CONFIRM 1"]);
     fs::remove_file(&log).unwrap();
 }
 
@@ -130,6 +130,6 @@ fn failed_and_empty_commands_are_not_logged() {
     send(&addr, "CONFIRM 7\n");   // ERR: job yo'q
     send(&addr, "HELLO\n");       // ERR: noma'lum buyruq
     send(&addr, "CONFIRM abc\n"); // ERR: noto'g'ri id
-    assert_eq!(read_lines(&log), Vec::<String>::new());
+    assert_eq!(line_reader(&log), Vec::<String>::new());
     fs::remove_file(&log).unwrap();
 }
